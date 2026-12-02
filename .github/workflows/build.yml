@@ -1,4 +1,4 @@
-name: SHEHZADA BOARD APK Builder
+name: SHEHZADA BOARD APK Build
 
 on:
   workflow_dispatch:
@@ -12,68 +12,43 @@ permissions:
 
 jobs:
   build:
-    name: Build SHEHZADA BOARD
     runs-on: ubuntu-latest
 
     steps:
-
-      # 1. Download Repository
-      - name: Checkout Repository
+      - name: Checkout Source
         uses: actions/checkout@v4
 
-      # 2. Java Setup
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Android SDK Setup
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      # 4. Gradle Setup
-      - name: Setup Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
+        uses: android-actions/setup-android@v4
         with:
-          gradle-version: '8.9'
+          packages: 'platform-tools'
 
-      # 5. Install Android SDK
       - name: Install Android SDK Packages
         run: |
           sdkmanager "platforms;android-35"
           sdkmanager "build-tools;35.0.0"
 
-      # 6. Check Project Files
-      - name: Check Project
-        run: |
-          test -f settings.gradle
-          test -f build.gradle
-          test -f app/build.gradle
-          test -f app/src/main/AndroidManifest.xml
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      # 7. Build Debug APK
       - name: Build Debug APK
         run: |
-          gradle --no-daemon clean assembleDebug
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon assembleDebug
+          else
+            gradle --no-daemon assembleDebug
+          fi
 
-      # 8. Build Release APK
-      - name: Build Release APK
-        run: |
-          gradle --no-daemon assembleRelease
-
-      # 9. Upload Debug APK
-      - name: Upload Debug APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SHEHZADA-BOARD-DEBUG
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: SHEHZADA-BOARD-APK
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
-      # 10. Upload Release APK
-      - name: Upload Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: SHEHZADA-BOARD-RELEASE
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: warn
